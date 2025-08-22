@@ -7,10 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/components/ui/use-toast';
 import { Camera, MapPin, Trash2, UploadCloud, Send, Navigation, Loader2, User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useResidues } from '@/hooks/useResidues';
 
 const DataCollectionSection = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { createResidue, loading: apiLoading } = useResidues();
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [locationType, setLocationType] = useState('');
@@ -102,55 +104,106 @@ const DataCollectionSection = () => {
     return gpsRegex.test(coords.trim());
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validações existentes
     if (!selectedFile) {
-      toast({ title: t('dataCollectionSection.toast.missing_photo_title'), description: t('dataCollectionSection.toast.missing_photo_description'), variant: "destructive" });
+      toast({ 
+        title: t('dataCollectionSection.toast.missing_photo_title'), 
+        description: t('dataCollectionSection.toast.missing_photo_description'), 
+        variant: "destructive" 
+      });
       return;
     }
     if (!locationType) {
-      toast({ title: t('dataCollectionSection.toast.missing_location_type_title'), description: t('dataCollectionSection.toast.missing_location_type_description'), variant: "destructive" });
+      toast({ 
+        title: t('dataCollectionSection.toast.missing_location_type_title'), 
+        description: t('dataCollectionSection.toast.missing_location_type_description'), 
+        variant: "destructive" 
+      });
       return;
     }
     if (!reporterName.trim()) {
-      toast({ title: t('dataCollectionSection.toast.missing_reporter_name_title'), description: t('dataCollectionSection.toast.missing_reporter_name_description'), variant: "destructive" });
+      toast({ 
+        title: t('dataCollectionSection.toast.missing_reporter_name_title'), 
+        description: t('dataCollectionSection.toast.missing_reporter_name_description'), 
+        variant: "destructive" 
+      });
       return;
     }
     if (gpsCoordinates && !validateGPSCoordinates(gpsCoordinates)) {
-      toast({ title: t('dataCollectionSection.toast.invalid_gps_title'), description: t('dataCollectionSection.toast.invalid_gps_description'), variant: "destructive" });
+      toast({ 
+        title: t('dataCollectionSection.toast.invalid_gps_title'), 
+        description: t('dataCollectionSection.toast.invalid_gps_description'), 
+        variant: "destructive" 
+      });
       return;
     }
 
-    const formData = {
-      photo: selectedFile.name,
-      reporterName: reporterName.trim(),
-      locationType,
-      locationDetails: locationDetails.trim(),
-      gpsCoordinates: gpsCoordinates.trim(),
-      description: description.trim(),
-      timestamp: new Date().toISOString(),
-    };
+    try {
+      const formData = {
+        photo: selectedFile.name,
+        reporterName: reporterName.trim(),
+        locationType,
+        locationDetails: locationDetails.trim(),
+        gpsCoordinates: gpsCoordinates.trim(),
+        description: description.trim(),
+        timestamp: new Date().toISOString(),
+      };
 
-    console.log("Dados do Resíduo Registrado:", formData);
-    const existingResidues = JSON.parse(localStorage.getItem('cLixo_Residues')) || [];
-    existingResidues.push(formData);
-    localStorage.setItem('cLixo_Residues', JSON.stringify(existingResidues));
+      console.log("Dados do Resíduo Registrado:", formData);
 
+      // Salvar no backend através da API
+      await createResidue(formData);
 
-    toast({
-      title: t('dataCollectionSection.toast.success_title'),
-      description: t('dataCollectionSection.toast.success_description', { reporterName: reporterName }),
-    });
+      // Salvar também no localStorage como backup (opcional)
+      const existingResidues = JSON.parse(localStorage.getItem('cLixo_Residues')) || [];
+      existingResidues.push(formData);
+      localStorage.setItem('cLixo_Residues', JSON.stringify(existingResidues));
 
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setLocationType('');
-    setDescription('');
-    setLocationDetails('');
-    setGpsCoordinates('');
-    setReporterName('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+      // Toast de sucesso customizado (o hook já mostra um, mas podemos sobrescrever)
+      toast({
+        title: t('dataCollectionSection.toast.success_title'),
+        description: t('dataCollectionSection.toast.success_description', { reporterName: reporterName }),
+      });
+
+      // Limpar o formulário
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      setLocationType('');
+      setDescription('');
+      setLocationDetails('');
+      setGpsCoordinates('');
+      setReporterName('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
+    } catch (error) {
+      // O erro já é tratado no hook useResidues, mas podemos adicionar log adicional
+      console.error('Erro ao salvar resíduo:', error);
+      
+      // Fallback: salvar apenas no localStorage se a API falhar
+      const formData = {
+        photo: selectedFile.name,
+        reporterName: reporterName.trim(),
+        locationType,
+        locationDetails: locationDetails.trim(),
+        gpsCoordinates: gpsCoordinates.trim(),
+        description: description.trim(),
+        timestamp: new Date().toISOString(),
+      };
+      
+      const existingResidues = JSON.parse(localStorage.getItem('cLixo_Residues')) || [];
+      existingResidues.push(formData);
+      localStorage.setItem('cLixo_Residues', JSON.stringify(existingResidues));
+      
+      toast({
+        title: "Resíduo salvo localmente",
+        description: "Não foi possível conectar com o servidor, mas seus dados foram salvos localmente.",
+        variant: "default",
+      });
     }
   };
 
@@ -158,7 +211,10 @@ const DataCollectionSection = () => {
     <section id="data-collection" className="section-padding bg-slate-50 dark:bg-slate-800">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.6 }}
+          initial={{ opacity: 0, y: 20 }} 
+          whileInView={{ opacity: 1, y: 0 }} 
+          viewport={{ once: true, amount: 0.3 }} 
+          transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">
@@ -170,7 +226,10 @@ const DataCollectionSection = () => {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.5 }}
+          initial={{ opacity: 0, y: 30 }} 
+          whileInView={{ opacity: 1, y: 0 }} 
+          viewport={{ once: true, amount: 0.1 }} 
+          transition={{ duration: 0.5 }}
           className="max-w-2xl mx-auto bg-background dark:bg-slate-800/50 p-6 sm:p-8 rounded-xl card-shadow"
         >
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -185,6 +244,7 @@ const DataCollectionSection = () => {
                 onChange={(e) => setReporterName(e.target.value)}
                 placeholder={t('dataCollectionSection.reporter_name_placeholder')}
                 className="bg-white dark:bg-slate-700"
+                disabled={apiLoading}
                 required
               />
             </div>
@@ -197,7 +257,7 @@ const DataCollectionSection = () => {
               <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-dashed rounded-md border-gray-300 dark:border-gray-600 hover:border-primary dark:hover:border-secondary transition-colors">
                 <div className="space-y-1 text-center">
                   {previewUrl ? (
-                    <img  src={previewUrl} alt="Pré-visualização do resíduo" className="mx-auto h-48 w-auto rounded-md object-contain" />
+                    <img src={previewUrl} alt="Pré-visualização do resíduo" className="mx-auto h-48 w-auto rounded-md object-contain" />
                   ) : (
                     <UploadCloud className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500" />
                   )}
@@ -207,7 +267,16 @@ const DataCollectionSection = () => {
                       className="relative cursor-pointer rounded-md font-medium text-primary hover:text-primary/80 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-primary"
                     >
                       <span>{t('dataCollectionSection.upload_instruction')}</span>
-                      <input id="file-upload" name="file-upload" type="file" className="sr-only" accept="image/*" onChange={handleFileChange} ref={fileInputRef} />
+                      <input 
+                        id="file-upload" 
+                        name="file-upload" 
+                        type="file" 
+                        className="sr-only" 
+                        accept="image/*" 
+                        onChange={handleFileChange} 
+                        ref={fileInputRef}
+                        disabled={apiLoading}
+                      />
                     </label>
                     <p className="pl-1">{t('dataCollectionSection.drag_drop_instruction')}</p>
                   </div>
@@ -222,7 +291,7 @@ const DataCollectionSection = () => {
                 <MapPin className="inline-block h-5 w-5 mr-2 align-text-bottom" />
                 {t('dataCollectionSection.location_type_label')}
               </label>
-              <Select onValueChange={setLocationType} value={locationType}>
+              <Select onValueChange={setLocationType} value={locationType} disabled={apiLoading}>
                 <SelectTrigger className="w-full bg-white dark:bg-slate-700">
                   <SelectValue placeholder={t('dataCollectionSection.location_type_placeholder')} />
                 </SelectTrigger>
@@ -248,15 +317,20 @@ const DataCollectionSection = () => {
                   onChange={(e) => setGpsCoordinates(e.target.value)}
                   placeholder={t('dataCollectionSection.gps_coordinates_placeholder')}
                   className="bg-white dark:bg-slate-700 flex-1"
+                  disabled={apiLoading}
                 />
                 <Button 
                   type="button" 
                   onClick={getCurrentLocation}
-                  disabled={isGettingLocation}
+                  disabled={isGettingLocation || apiLoading}
                   variant="outline"
                   className="px-3"
                 >
-                  {isGettingLocation ? ( <Loader2 className="h-4 w-4 animate-spin" /> ) : ( <Navigation className="h-4 w-4" /> )}
+                  {isGettingLocation ? ( 
+                    <Loader2 className="h-4 w-4 animate-spin" /> 
+                  ) : ( 
+                    <Navigation className="h-4 w-4" /> 
+                  )}
                 </Button>
               </div>
               <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
@@ -274,6 +348,7 @@ const DataCollectionSection = () => {
                 onChange={(e) => setLocationDetails(e.target.value)}
                 placeholder={t('dataCollectionSection.location_details_placeholder')}
                 className="bg-white dark:bg-slate-700"
+                disabled={apiLoading}
               />
             </div>
 
@@ -289,12 +364,27 @@ const DataCollectionSection = () => {
                 rows={3}
                 placeholder={t('dataCollectionSection.waste_description_placeholder')}
                 className="bg-white dark:bg-slate-700"
+                disabled={apiLoading}
               />
             </div>
 
             <div>
-              <Button type="submit" size="lg" className="w-full bg-gradient-to-r from-primary to-green-600 hover:opacity-90 transition-opacity text-primary-foreground shadow-lg hover-lift">
-                {t('dataCollectionSection.submit_button')} <Send className="ml-2 h-5 w-5" />
+              <Button 
+                type="submit" 
+                size="lg" 
+                className="w-full bg-gradient-to-r from-primary to-green-600 hover:opacity-90 transition-opacity text-primary-foreground shadow-lg hover-lift"
+                disabled={apiLoading}
+              >
+                {apiLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    {t('dataCollectionSection.submit_button')} <Send className="ml-2 h-5 w-5" />
+                  </>
+                )}
               </Button>
             </div>
           </form>
