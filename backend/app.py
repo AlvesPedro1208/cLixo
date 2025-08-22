@@ -8,6 +8,12 @@ app = create_app()
 def hello_world():
     return 'Hello, World!'
 
+# DEBUG: Listar todas as rotas registradas
+print("=== ROTAS REGISTRADAS ===")
+for rule in app.url_map.iter_rules():
+    print(f"{rule.rule} -> {rule.methods}")
+print("========================")
+
 # Verifica se o script está sendo executado diretamente
 if __name__ == '__main__':
     with app.app_context():
