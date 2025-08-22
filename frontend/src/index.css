@@ -1,0 +1,187 @@
+@import "leaflet/dist/leaflet.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%; /* White */
+    --foreground: 240 10% 3.9%; /* Dark Gray */
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+
+    --primary: 142.1 70.6% 45.3%; /* Green */
+    --primary-foreground: 355.7 100% 97.3%; /* Light Greenish White */
+
+    --secondary: 47.9 95.8% 53.1%; /* Yellow */
+    --secondary-foreground: 240 10% 3.9%;
+
+    --muted: 240 4.8% 95.9%; /* Light Gray */
+    --muted-foreground: 240 3.8% 46.1%; /* Medium Gray */
+
+    --accent: 20.5 90.2% 48.2%; /* Orange */
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84.2% 60.2%; /* Red */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 5.9% 90%; /* Light Gray Border */
+    --input: 240 5.9% 90%;
+    --ring: 142.1 70.6% 45.3%; /* Green for focus rings */
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+
+    --primary: 142.1 70.6% 45.3%;
+    --primary-foreground: 355.7 100% 97.3%;
+
+    --secondary: 47.9 95.8% 53.1%;
+    --secondary-foreground: 240 10% 3.9%;
+
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+
+    --accent: 20.5 90.2% 48.2%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 142.1 70.6% 45.3%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+.gradient-text-green-yellow {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary;
+}
+
+.section-padding {
+  @apply py-16 md:py-24;
+}
+
+.card-shadow {
+  @apply shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.25)];
+}
+
+.hover-lift {
+  @apply transition-all duration-300 ease-in-out hover:-translate-y-1 hover:shadow-[0_12px_40px_rgb(0,0,0,0.15)] dark:hover:shadow-[0_12px_40px_rgba(0,0,0,0.3)];
+}
+
+.blob-animation {
+  animation: blobAnim 10s infinite alternate;
+}
+
+@keyframes blobAnim {
+  0% {
+    transform: scale(1) translate(0px, 0px);
+    border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+  }
+  25% {
+    transform: scale(1.05) translate(10px, -5px);
+    border-radius: 30% 70% 50% 50% / 50% 40% 70% 60%;
+  }
+  50% {
+    transform: scale(1) translate(-10px, 10px);
+    border-radius: 60% 40% 30% 70% / 60% 70% 40% 50%;
+  }
+  75% {
+    transform: scale(1.05) translate(5px, -10px);
+    border-radius: 70% 30% 60% 40% / 70% 50% 50% 40%;
+  }
+  100% {
+    transform: scale(1) translate(0px, 0px);
+    border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+  }
+}
+
+.custom-shape-divider-bottom-1701290830 {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  overflow: hidden;
+  line-height: 0;
+  transform: rotate(180deg);
+}
+
+.custom-shape-divider-bottom-1701290830 svg {
+  position: relative;
+  display: block;
+  width: calc(100% + 1.3px);
+  height: 150px;
+}
+
+.custom-shape-divider-bottom-1701290830 .shape-fill {
+  fill: hsl(var(--background));
+}
+
+.glassmorphism {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark .glassmorphism {
+  background: rgba(var(--muted)/ 0.1);
+  border: 1px solid rgba(var(--border)/ 0.3);
+}
+
+/* Pulse animation for map pins */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.1);
+  }
+}
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Leaflet popup customization */
+.leaflet-popup-content-wrapper {
+    @apply bg-card text-card-foreground rounded-lg shadow-lg border-none;
+}
+
+.leaflet-popup-content {
+    @apply m-0;
+}
+
+.leaflet-popup-tip {
+    @apply bg-card;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+    @apply text-foreground/70 hover:text-foreground;
+}

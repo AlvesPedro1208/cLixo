@@ -1,0 +1,32 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambiente virtual
+.venv
+venv/
+ENV/
+
+# Arquivos de ambiente
+.env
+.flaskenv
+
+# Logs
+*.log
+
+# Arquivos de banco de dados SQLite
+*.sqlite
+
+# Arquivos de migração do Flask-Migrate
+migrations/versions/
+
+# Arquivos de IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Arquivos de sistema operacional
+.DS_Store
+Thumbs.db
